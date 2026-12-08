@@ -1,17 +1,14 @@
 package com.cogniforge.controls;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Runs against the local Docker database when DB_PASSWORD is set.
-// CI does not set it, so this test is skipped there.
+// Runs against the database: locally the Docker db (DB_PASSWORD must be set), in CI a PostgreSQL service container.
 @SpringBootTest
-@EnabledIfEnvironmentVariable(named = "DB_PASSWORD", matches = ".+")
 class FrameworkSeedTest {
 
     @Autowired
