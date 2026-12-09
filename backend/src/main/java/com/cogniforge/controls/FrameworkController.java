@@ -19,12 +19,12 @@ public class FrameworkController {
     public FrameworkController(FrameworkService service) {
         this.service = service;
     }
-
+    // Lists every framework with its clause count
     @GetMapping
     public List<FrameworkSummary> list() {
         return service.listFrameworks();
     }
-
+    // Lists the clauses of one framework, in numeric order
     @GetMapping("/{code}/requirements")
     public List<RequirementView> requirements(@PathVariable String code) {
         return service.listRequirements(code);
