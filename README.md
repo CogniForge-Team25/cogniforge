@@ -14,6 +14,7 @@ organizations prepare for ISO/IEC 27001 audits.
 2. Start the database: `cd infra && docker compose --env-file .env up -d db`
 3. Backend: `cd backend && ./mvnw spring-boot:run`
 4. Frontend: `cd frontend && npm install && npm run dev`
+5. Backend tests: `cd backend && ./mvnw test` needs the database running and `DB_PASSWORD` set in your shell (same value as in `infra/.env`).
 
 ## Working rules
 - Never push to `main`. Create a branch, then open a pull request.
