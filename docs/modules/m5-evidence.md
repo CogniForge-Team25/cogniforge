@@ -27,6 +27,6 @@ File upload and download endpoints will be added later, with the evidence screen
 
 ## Demo steps
 
-1. Show how evidence is linked to a security control.
-2. Explain how an assessor reviews and approves or rejects evidence.
-3. Show how the system tracks the evidence validity date.
+1. Sign in as a Security Officer and submit evidence for a control, with a collection date and a valid-until date.
+2. Sign in as an Internal Assessor and approve or reject that evidence. Show that you cannot review evidence you submitted yourself.
+3. Open the control's evidence list to see the review status, then show the supported-controls count, which only counts approved evidence that has not expired.
