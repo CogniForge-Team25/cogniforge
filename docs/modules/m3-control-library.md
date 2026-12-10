@@ -39,6 +39,8 @@ Source: `ControlController.java`. Write access is checked on the server with `@P
 | Update a control (incl. status) | `PUT /api/controls/{id}` | Security Manager, Security Officer |
 | Delete a control (soft delete) | `DELETE /api/controls/{id}` | Security Manager, Security Officer |
 
+Delete does not remove the row. It sets `deleted_at`, so past assessments that reference the control stay valid, and deleted controls no longer appear in the list.
+
 What the server answers:
 - Not signed in: **401 Unauthorized**
 - Signed in, but with a role that cannot write (for example Internal Assessor): **403 Forbidden**
