@@ -7,3 +7,12 @@ Stores the proof that a security control works (reports, logs, configuration fil
 - Review and Validate: an assessor approves or rejects a piece of evidence.
 - Map to Controls: each piece of evidence belongs to one control.
 - Track Validity: evidence that has passed its valid-until date stops counting.
+
+## CRUD table
+| Action | Endpoint | Who can do it |
+|---|---|---|
+| Create | POST /api/evidence | to confirm |
+| Read | GET /api/evidence, GET 
+/api/evidence/{id}, GET /api/evidence/control/{controlId} | Any signed-in user |
+| Upload file | POST /api/evidence/{id}/file | to confirm |
+| Review (approve or reject) | PUT /api/evidence/{id}/review | Internal Assessor, Security Manager |
