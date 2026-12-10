@@ -128,4 +128,20 @@ class EvidenceApiTest {
 
         assertThat(json).contains("supportedControls");
     }
+
+    @Test
+     @WithMockUser(roles = "SECURITY_OFFICER")
+      void officerCannotReviewEvidence() throws Exception { 
+        mvc.perform(put("/api/evidence/1/review")
+         .contentType(MediaType.APPLICATION_JSON) 
+         .content("{\"decision\":\"APPROVED\"}"))
+          .andExpect(status().isForbidden()); 
+        }
+        
+        @Test
+         void anonymousCannotReadSupportedCount() throws Exception {
+             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders 
+                .get("/api/evidence/supported-count"))
+                 .andExpect(status().isUnauthorized());
+                 }
 }
