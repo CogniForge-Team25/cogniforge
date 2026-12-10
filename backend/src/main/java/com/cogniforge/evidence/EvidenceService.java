@@ -20,6 +20,8 @@ public class EvidenceService {
     public EvidenceService(JdbcTemplate jdbc) { 
         this.jdbc = jdbc; 
     } 
+
+    // Checks the dates are in order and the control exists, then saves the evidence.
     @Transactional
      public long submit(long controlId, String title, String type, LocalDate collectedOn, LocalDate validUntil, long submittedBy) { 
         if (validUntil.isBefore(collectedOn)) {

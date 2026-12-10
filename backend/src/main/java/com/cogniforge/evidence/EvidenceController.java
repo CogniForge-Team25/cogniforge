@@ -38,6 +38,7 @@ public class EvidenceController {
         this.currentUser = currentUser;
     }
 
+// Adds new evidence to a control. Security Manager and Security Officer only.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('SECURITY_MANAGER','SECURITY_OFFICER')")
@@ -47,17 +48,19 @@ public class EvidenceController {
         return Map.of("id", id);
     }
 
+// Approves or rejects evidence. Internal Assessor and Security Manager only.
     @PutMapping("/{id}/review")
     @PreAuthorize("hasAnyRole('INTERNAL_ASSESSOR','SECURITY_MANAGER')")
     public void review(@PathVariable long id, @Valid @RequestBody ReviewRequest r) {
         service.review(id, r.decision(), r.comment(), currentUser.id());
     }
 
+// Lists all evidence for one control. Any signed-in user.
     @GetMapping("/control/{controlId}")
     public List<EvidenceView> forControl(@PathVariable long controlId) {
         return service.forControl(controlId);
     }
-
+// Counts controls that have approved evidence that has not expired. Any signed-in user.
     @GetMapping("/supported-count")
     public Map<String, Integer> supportedCount() {
         return Map.of("supportedControls", service.supportedControlCount());
