@@ -14,9 +14,11 @@ Stores the proof that a security control works (reports, logs, configuration fil
 | Action | Endpoint | Who can do it |
 |---|---|---|
 | Create / Submit | POST /api/evidence | Security Manager, Security Officer |
-| Read | GET /api/evidence, GET /api/evidence/{id}, GET /api/evidence/control/{controlId} | Any signed-in user |
-| Upload file | POST /api/evidence/{id}/file | Security Manager, Security Officer |
+| Read (by control) | GET /api/evidence/control/{controlId} | Any signed-in user |
 | Review (approve or reject) | PUT /api/evidence/{id}/review | Internal Assessor, Security Manager |
+| Supported count | GET /api/evidence/supported-count | Any signed-in user |
+
+File upload and download endpoints will be added later, with the evidence screens.
 
 
 
