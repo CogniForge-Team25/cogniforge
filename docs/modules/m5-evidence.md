@@ -16,3 +16,10 @@ Stores the proof that a security control works (reports, logs, configuration fil
 /api/evidence/{id}, GET /api/evidence/control/{controlId} | Any signed-in user |
 | Upload file | POST /api/evidence/{id}/file | to confirm |
 | Review (approve or reject) | PUT /api/evidence/{id}/review | Internal Assessor, Security Manager |
+
+
+## Demo steps
+
+1. Show how evidence is linked to a security control.
+2. Explain how an assessor reviews and approves or rejects evidence.
+3. Show how the system tracks the evidence validity date.
