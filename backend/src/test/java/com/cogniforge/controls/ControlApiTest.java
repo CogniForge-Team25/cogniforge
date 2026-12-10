@@ -10,9 +10,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -77,5 +81,22 @@ class ControlApiTest {
                                 {"code":"%s","name":"X","category":"NOT_A_CATEGORY"}
                                 """.formatted(newCode())))
                 .andExpect(status().isBadRequest());
+    }
+
+        @Test
+    @WithMockUser(roles = "INTERNAL_ASSESSOR")
+    void assessorCannotUpdateControl() throws Exception {
+        mvc.perform(put("/api/controls/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"X","category":"PEOPLE","status":"PLANNED"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "INTERNAL_ASSESSOR")
+    void assessorCannotDeleteControl() throws Exception {
+        mvc.perform(delete("/api/controls/1")).andExpect(status().isForbidden());
     }
 }

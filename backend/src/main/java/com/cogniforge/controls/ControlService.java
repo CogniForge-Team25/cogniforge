@@ -55,7 +55,7 @@ public class ControlService {
             throw new ResponseStatusException(BAD_REQUEST, "Owner does not exist");
         }
     }
-    
+
  @Transactional
     public ControlView update(long id, UpdateControlRequest r) {
         int rows;
@@ -74,6 +74,7 @@ public class ControlService {
     }
 
     // Soft delete keeps the row, so past assessments that reference the control stay valid
+    // We only set deleted_at, so history stays intact and a deleted control can be traced or restored later.
     @Transactional
     public void softDelete(long id) {
         int rows = jdbc.update(

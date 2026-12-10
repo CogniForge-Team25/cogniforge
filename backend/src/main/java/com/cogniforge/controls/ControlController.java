@@ -24,16 +24,19 @@ public class ControlController {
         this.service = service;
     }
 
+    // List all active controls. Any signed-in user
     @GetMapping
     public List<ControlView> list() {
         return service.list();
     }
 
+    // Get one control by id. Any signed-in user
     @GetMapping("/{id}")
     public ControlView get(@PathVariable long id) {
         return service.get(id);
     }
 
+    // Create a control. Security Manager and Security Officer only
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(WRITERS)
@@ -41,12 +44,14 @@ public class ControlController {
         return service.create(request);
     }
 
+    // Update a control. Security Manager and Security Officer only
     @PutMapping("/{id}")
     @PreAuthorize(WRITERS)
     public ControlView update(@PathVariable long id, @Valid @RequestBody UpdateControlRequest request) {
         return service.update(id, request);
     }
 
+    // Soft-delete a control (the row is kept). Security Manager and Security Officer only
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(WRITERS)
