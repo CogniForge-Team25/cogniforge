@@ -1,5 +1,7 @@
 
 package com.cogniforge.evidence;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,19 @@ class EvidenceApiTest {
         return jdbc.queryForObject(
                 "insert into controls (code, name, category) values (?, 'Evidence test control', 'TECHNOLOGICAL') returning id",
                 Long.class, code);
+    }
+
+        private long newControlId() {
+        String code = "EVD-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return jdbc.queryForObject(
+                "insert into controls (code, name, category) values (?, 'Evidence test control', 'TECHNOLOGICAL') returning id",
+                Long.class, code);
+    }
+
+    private void ensureUser(String email, String role) {
+        jdbc.update("insert into users (email, full_name, role_id, status) "
+                + "select ?, 'Test user', id, 'ACTIVE' from roles where name = ? "
+                + "on conflict (email) do nothing", email, role);
     }
 
     private static String submitBody(long controlId, String collected, String validUntil) {
@@ -144,4 +159,40 @@ class EvidenceApiTest {
                 .get("/api/evidence/supported-count"))
                  .andExpect(status().isUnauthorized());
                  }
+
+                 
+    @Test
+    void anonymousCannotListEvidence() throws Exception {
+        mvc.perform(get("/api/evidence")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "officer@example.com", roles = "SECURITY_OFFICER")
+    void officerSeesOwnEvidenceInListAndDetail() throws Exception {
+        ensureUser("officer@example.com", "SECURITY_OFFICER");
+        long officerId = jdbc.queryForObject(
+                "select id from users where email = 'officer@example.com'", Long.class);
+        String title = "List test " + java.util.UUID.randomUUID();
+        long evidenceId = jdbc.queryForObject(
+                "insert into evidence (control_id, title, evidence_type, collected_on, valid_until, submitted_by) "
+                        + "values (?, ?, 'REPORT', '2026-01-01', '2027-01-01', ?) returning id",
+                Long.class, newControlId(), title, officerId);
+
+        String list = mvc.perform(get("/api/evidence"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(list).contains(title);
+
+        mvc.perform(get("/api/evidence/" + evidenceId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.mine").value(true));
+    }
+
+    @Test
+    @WithMockUser(username = "officer@example.com", roles = "SECURITY_OFFICER")
+    void unknownEvidenceIsNotFound() throws Exception {
+        ensureUser("officer@example.com", "SECURITY_OFFICER");
+        mvc.perform(get("/api/evidence/999999999")).andExpect(status().isNotFound());
+    }
 }
