@@ -48,4 +48,13 @@ class ReadinessCalculatorTest {
         assertThatThrownBy(() -> ReadinessCalculator.score(10, 11, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+        @Test
+    void fullySupportedWithOneOpenGapIsNinetySevenPointFive() {
+        assertThat(ReadinessCalculator.score(40, 40, 1)).isEqualTo(97.5);
+    }
+
+    @Test
+    void nothingSupportedGivesZeroEvenWithoutGaps() {
+        assertThat(ReadinessCalculator.score(10, 0, 0)).isEqualTo(0.0);
+    }
 }
