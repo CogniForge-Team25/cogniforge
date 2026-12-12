@@ -3,7 +3,7 @@ package com.cogniforge.dashboard;
 // Readiness indicator from the interim report (section 6.4.1).
 // It is an internal indicator, not an official certification result.
 public final class ReadinessCalculator {
-
+    // An open gap is a known weakness that has not been fixed yet, so each one takes 2.5 points off the score.
     public static final double PENALTY_PER_OPEN_GAP = 2.5;
 
     private ReadinessCalculator() {}
