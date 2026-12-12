@@ -102,7 +102,7 @@ public class EvidenceService {
 
     static final int EXPIRING_DAYS = 30;
 
-    // Approved evidence shows as EXPIRING or EXPIRED based on its valid-until date.
+        // Approved evidence is flagged as expiring or expired so people know when it needs to be renewed.
     public static String displayStatus(String reviewStatus, LocalDate validUntil, LocalDate today) {
         if ("APPROVED".equals(reviewStatus)) {
             if (validUntil.isBefore(today)) {
