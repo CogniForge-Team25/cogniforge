@@ -28,6 +28,8 @@ public class ControlMappingService {
         this.named = new NamedParameterJdbcTemplate(jdbc);
     }
 
+
+        // Returns the requirements this control is linked to, ordered by framework and clause.
     public List<LinkedRequirement> list(long controlId) {
         requireControl(controlId);
         return jdbc.query("""
@@ -68,6 +70,7 @@ public class ControlMappingService {
         return list(controlId);
     }
 
+        // Stops with 404 if the control does not exist or was deleted.
     private void requireControl(long controlId) {
         Integer count = jdbc.queryForObject(
                 "select count(*) from controls where id = ? and deleted_at is null",

@@ -22,11 +22,12 @@ public class ControlMappingController {
         this.service = service;
     }
 
+        // Lists the requirements linked to a control. Any signed-in user may call it.
     @GetMapping
     public List<LinkedRequirement> list(@PathVariable long controlId) {
         return service.list(controlId);
     }
-
+        // Replaces all links of a control with the list sent. Only Security Manager and Security Officer may call it.
     @PutMapping
     @PreAuthorize("hasAnyRole('SECURITY_MANAGER','SECURITY_OFFICER')")
     public List<LinkedRequirement> replace(@PathVariable long controlId,
