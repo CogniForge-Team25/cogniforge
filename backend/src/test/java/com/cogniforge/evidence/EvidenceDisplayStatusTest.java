@@ -30,4 +30,15 @@ class EvidenceDisplayStatusTest {
         assertThat(EvidenceService.displayStatus("REJECTED", TODAY.minusDays(5), TODAY)).isEqualTo("REJECTED");
         assertThat(EvidenceService.displayStatus("SUBMITTED", TODAY.minusDays(5), TODAY)).isEqualTo("SUBMITTED");
     }
+
+    
+    @Test
+    void approvedEndingExactlyThirtyDaysFromTodayIsExpiring() {
+        assertThat(EvidenceService.displayStatus("APPROVED", TODAY.plusDays(30), TODAY)).isEqualTo("EXPIRING");
+    }
+
+    @Test
+    void approvedEndingThirtyOneDaysFromTodayStaysApproved() {
+        assertThat(EvidenceService.displayStatus("APPROVED", TODAY.plusDays(31), TODAY)).isEqualTo("APPROVED");
+    }
 } 
