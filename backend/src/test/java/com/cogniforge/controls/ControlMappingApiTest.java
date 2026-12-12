@@ -125,4 +125,26 @@ class ControlMappingApiTest {
                                 """))
                 .andExpect(status().isBadRequest());
     }
+
+        @Test
+    void anonymousCannotReadMapping() throws Exception {
+        mvc.perform(get("/api/controls/1/requirements")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "SECURITY_OFFICER")
+    void duplicateIdsInTheRequestAreCountedOnce() throws Exception {
+        long controlId = createControl();
+        long id = twoRequirementIds().get(0);
+
+        mvc.perform(put("/api/controls/" + controlId + "/requirements")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapping(id, id)))
+                .andExpect(status().isOk());
+
+        String linked = mvc.perform(get("/api/controls/" + controlId + "/requirements"))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat((Integer) JsonPath.read(linked, "$.length()")).isEqualTo(1);
+    }
+ 
 }
