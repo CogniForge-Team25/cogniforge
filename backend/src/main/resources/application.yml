@@ -1,6 +1,4 @@
-spring:
-
-  server:
+server:
   error:
     # Error bodies never carry stack traces, exception class names, messages or binding details.
     include-stacktrace: never
@@ -9,6 +7,8 @@ spring:
     include-binding-errors: never
     whitelabel:
       enabled: false
+
+spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/cogniforge}
     username: ${DB_USER:cogni}
@@ -19,6 +19,8 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+    # Teammates add migrations in parallel, so an older version number may arrive after a newer one.
+    out-of-order: true
 
 app:
   jwt:
