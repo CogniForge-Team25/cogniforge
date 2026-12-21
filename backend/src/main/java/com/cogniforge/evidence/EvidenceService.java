@@ -1,5 +1,5 @@
 package com.cogniforge.evidence;
-
+import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,4 +82,83 @@ public class EvidenceService {
                                                                                           Integer.class);
                                                              return n == null ? 0 : n;
                                                              }
+
+                                                             
+    // status is the display status: SUBMITTED, APPROVED, EXPIRING, EXPIRED or REJECTED.
+    // Policy and file fields stay empty until those tables exist.
+    public record EvidenceSummary(long id, String title, String evidenceType,
+                                  long controlId, String controlCode,
+                                  Long policyId, String policyTitle, String submittedBy, String fileName,
+                                  Long fileSize, LocalDate collectedOn, LocalDate validUntil, String status) {}
+
+    // mine: the signed-in user submitted it, so they cannot review it.
+    public record EvidenceDetail(long id, String title, String evidenceType,
+                                 long controlId, String controlCode,
+                                 String controlName, Long policyId, String policyTitle, String notes,
+                                 String submittedBy, boolean mine, OffsetDateTime submittedAt,
+                                 String fileName, Long fileSize, OffsetDateTime fileUploadedAt,
+                                 LocalDate collectedOn, LocalDate validUntil, String reviewStatus, String status,
+                                 String reviewer, String reviewComment, OffsetDateTime reviewedAt) {}
+
+    static final int EXPIRING_DAYS = 30;
+
+        // Approved evidence is flagged as expiring or expired so people know when it needs to be renewed.
+    public static String displayStatus(String reviewStatus, LocalDate validUntil, LocalDate today) {
+        if ("APPROVED".equals(reviewStatus)) {
+            if (validUntil.isBefore(today)) {
+                return "EXPIRED";
+            }
+            if (!validUntil.isAfter(today.plusDays(EXPIRING_DAYS))) {
+                return "EXPIRING";
+            }
+        }
+        return reviewStatus;
+    }
+
+    private static final String SELECT =
+            "select e.id, e.title, e.evidence_type, e.control_id, c.code as " +
+            "control_code, c.name as control_name, " +
+            "e.submitted_by, s.full_name as submitter, e.collected_on, e.valid_until, e.review_status, " +
+            "e.review_comment, e.created_at, r.full_name as reviewer " +
+            "from evidence e join controls c on c.id = e.control_id " +
+            "join users s on s.id = e.submitted_by " +
+            "left join users r on r.id = e.reviewed_by ";
+
+    // All evidence, newest first. limit and offset are checked by the controller.
+    public List<EvidenceSummary> list(int limit, int offset) {
+        LocalDate today = LocalDate.now();
+        return jdbc.query(SELECT + "order by e.created_at desc, e.id desc limit ? offset ?",
+                (rs, n) -> {
+                    LocalDate validUntil = rs.getObject("valid_until", LocalDate.class);
+                    return new EvidenceSummary(rs.getLong("id"), rs.getString("title"),
+                            rs.getString("evidence_type"), rs.getLong("control_id"), rs.getString("control_code"),
+                            null, null, rs.getString("submitter"), null, null,
+                            rs.getObject("collected_on", LocalDate.class), validUntil,
+                            displayStatus(rs.getString("review_status"), validUntil, today));
+                }, limit, offset);
+    }
+
+    public EvidenceDetail detail(long evidenceId, long userId) {
+        LocalDate today = LocalDate.now();
+        List<EvidenceDetail> rows = jdbc.query(SELECT + "where e.id = ?",
+                (rs, n) -> {
+                    LocalDate validUntil = rs.getObject("valid_until", LocalDate.class);
+                    String reviewStatus = rs.getString("review_status");
+                    return new EvidenceDetail(rs.getLong("id"), rs.getString("title"),
+                            rs.getString("evidence_type"), rs.getLong("control_id"), rs.getString("control_code"),
+                            rs.getString("control_name"), null, null, null, rs.getString("submitter"),
+                            rs.getLong("submitted_by") == userId,
+                            rs.getObject("created_at", OffsetDateTime.class),
+                            null, null, null,
+                            rs.getObject("collected_on", LocalDate.class), validUntil, reviewStatus,
+                            displayStatus(reviewStatus, validUntil, today),
+                            rs.getString("reviewer"), rs.getString("review_comment"), null);
+                },
+                evidenceId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(NOT_FOUND, "Evidence not found");
+        }
+        return rows.get(0);
+    }
+
                                                             }
