@@ -65,6 +65,7 @@ public class EvidenceService {
     }
 
     // Approved evidence shows as EXPIRING or EXPIRED based on its valid-until date.
+   //  Shows approved evidence as expired, or expiring within 30 days.
     public static String displayStatus(String reviewStatus, LocalDate validUntil, LocalDate today) {
         if ("APPROVED".equals(reviewStatus)) {
             if (validUntil.isBefore(today)) {
@@ -77,6 +78,8 @@ public class EvidenceService {
         return reviewStatus;
     }
 
+
+    // Checks the input and control, saves new evidence, records it in the audit trail
     @Transactional
     public long submit(NewEvidence e, long submittedBy) {
         if (!TYPES.contains(e.evidenceType())) {
@@ -151,7 +154,8 @@ public class EvidenceService {
                 title(evidenceId) + " · " + stored.fileName() + " (" + stored.size() + " bytes)");
     }
 
-    public FileDownload file(long evidenceId) {
+        // Returns the attached file and records the download
+        public FileDownload file(long evidenceId) {
         List<String[]> rows = jdbc.query(
                 "select stored_name, file_name, content_type from evidence where id = ?",
                 (rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}, evidenceId);
@@ -164,6 +168,8 @@ public class EvidenceService {
         return download;
     }
 
+
+    // Lists the evidence for one control
     public List<EvidenceView> forControl(long controlId) {
         return jdbc.query(
                 "select id, control_id, title, evidence_type, collected_on, valid_until, review_status " +
@@ -185,7 +191,7 @@ public class EvidenceService {
             "join users s on s.id = e.submitted_by " +
             "left join users r on r.id = e.reviewed_by ";
 
-    // All evidence, newest first.
+    // Lists all evidence, newest first, a page at a time.
     public List<EvidenceSummary> list(Paging page) {
         LocalDate today = LocalDate.now();
         return jdbc.query(SELECT + "order by e.created_at desc, e.id desc" + Paging.SQL,
@@ -200,6 +206,7 @@ public class EvidenceService {
                 }, page.args());
     }
 
+    // Returns full details of one record
     public EvidenceDetail detail(long evidenceId, long userId) {
         LocalDate today = LocalDate.now();
         List<EvidenceDetail> rows = jdbc.query(SELECT + "where e.id = ?",
