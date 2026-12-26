@@ -255,4 +255,30 @@ class EvidenceScreensApiTest {
                 .andExpect(jsonPath("$.reviewStatus").value("SUBMITTED"))
                 .andExpect(jsonPath("$.fileName").value("second.csv"));
     }
+
+    @Test
+    void exeRenamedToPdfIsRefused() throws Exception {
+        long id = insertEvidence("Renamed", "SUBMITTED", LocalDate.now().plusYears(1));
+        mvc.perform(multipart("/api/evidence/" + id + "/file")
+                        .file(new MockMultipartFile("file", "setup.pdf", "application/pdf",
+                                "MZ program".getBytes(StandardCharsets.US_ASCII))).with(officer()))
+                .andExpect(status().isUnsupportedMediaType());
+        assertThat(storedName(id)).isNull();
+    }
+
+    @Test
+    void assessorUploadLeavesEvidenceWithoutFile() throws Exception {
+        long id = insertEvidence("Assessor", "SUBMITTED", LocalDate.now().plusYears(1));
+        mvc.perform(multipart("/api/evidence/" + id + "/file")
+                        .file(new MockMultipartFile("file", "a.pdf", null, PDF)).with(assessor()))
+                .andExpect(status().isForbidden());
+        assertThat(storedName(id)).isNull();
+    }
+
+    @Test
+    void downloadWithoutFileIsNotFound() throws Exception {
+        long id = insertEvidence("NoFile", "SUBMITTED", LocalDate.now().plusYears(1));
+        mvc.perform(get("/api/evidence/" + id + "/file").with(officer()))
+                .andExpect(status().isNotFound());
+    }
 }
