@@ -53,6 +53,8 @@ public class EvidenceFileStore {
         this.maxBytes = maxSize.toBytes();
     }
 
+
+// Checks size and real file type, then stores the file under a random name.
     public StoredFile save(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(BAD_REQUEST, "Choose a file to upload");
