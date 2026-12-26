@@ -9,6 +9,10 @@ server:
       enabled: false
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/cogniforge}
     username: ${DB_USER:cogni}
@@ -23,6 +27,10 @@ spring:
     out-of-order: true
 
 app:
+  evidence:
+    # Uploaded evidence files. Keep this outside the source tree.
+    storage-dir: ${EVIDENCE_STORAGE_DIR:${user.home}/cogniforge/evidence-files}
+    max-file-size: 25MB
   jwt:
     secret: ${JWT_SECRET}
     access-ttl: PT15M
