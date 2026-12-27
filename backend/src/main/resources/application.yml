@@ -31,3 +31,12 @@ app:
   bootstrap-admin:
     email: ${BOOTSTRAP_ADMIN_EMAIL:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+
+  auth:
+    login-limit:
+      max-failures-per-account: 5
+      max-failures-per-address: 20
+      window: PT15M
+
+
+            
