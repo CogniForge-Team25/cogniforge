@@ -12,7 +12,7 @@ The Control Library is the list of security controls an organization uses to mee
 A Security Manager or Security Officer adds a new control, edits it or removes it. Every signed-in user can view the list. Deleting a control is a soft delete: the control is hidden from the list but kept in the database, so past assessments that point to it stay valid.
 
 **2. Map Controls to Requirements**
-Each control is linked to the ISO 27001 requirements (clauses) it helps to meet. One control can cover several requirements, and one requirement can be covered by several controls. The database table for this (`control_requirement`) is already in place. The API endpoints for creating and removing links are not built yet.
+Each control is linked to the ISO 27001 requirements (clauses) it helps to meet. One control can cover several requirements, and one requirement can be covered by several controls. The database table for this (`control_requirement`) is already in place. A control's links are read with `GET /api/controls/{id}/requirements` (any signed-in user) and replaced with `PUT /api/controls/{id}/requirements` (Security Manager, Security Officer). The list sent replaces all existing links, and an empty list clears them.
 
 **3. Assess Effectiveness**
 Each control has a status that shows how well it works: `PLANNED`, `EFFECTIVE`, `NEEDS_REVIEW` or `INEFFECTIVE`. A new control starts as `PLANNED`. A Security Manager or Security Officer changes the status through the update endpoint after reviewing the control.
