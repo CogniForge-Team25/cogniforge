@@ -147,4 +147,29 @@ class ControlLibraryApiTest {
         assertThat(names).containsExactly("Directory Person");
         assertThat(json).doesNotContain("@example.test");
     }
+
+        @Test
+    @WithMockUser(roles = "SECURITY_OFFICER")
+    void descriptionLongerThan1000CharactersIsRejected() throws Exception {
+        String tooLong = "x".repeat(1001);
+        mvc.perform(post("/api/controls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"LIB-%s","name":"X","category":"PEOPLE","description":"%s"}
+                                """.formatted(unique(), tooLong)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "SECURITY_OFFICER")
+    void updateChangesTestFrequency() throws Exception {
+        long id = createControl("");
+        mvc.perform(put("/api/controls/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Library control","category":"TECHNOLOGICAL","status":"PLANNED","testFrequency":"ANNUALLY"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.testFrequency").value("ANNUALLY"));
+    }
 }
