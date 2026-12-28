@@ -45,10 +45,12 @@ public class ControlService {
         this.jdbc = jdbc;
     }
 
+    // Returns one page of controls that are not deleted, with owner name and counts.
     public List<ControlView> list(Paging page) {
         return jdbc.query(SELECT + "where c.deleted_at is null order by c.code, c.id" + Paging.SQL, this::map, page.args());
     }
 
+    // Returns one control with owner name and counts; 404 if it does not exist or was deleted.
     public ControlView get(long id) {
         List<ControlView> found = jdbc.query(SELECT + "where c.id = ? and c.deleted_at is null", this::map, id);
         if (found.isEmpty()) {
@@ -57,6 +59,7 @@ public class ControlService {
         return found.get(0);
     }
 
+    // Creates a control and writes an audit event; 409 if the code is taken, 400 if the owner does not exist.
     @Transactional
     public ControlView create(CreateControlRequest r) {
         String status = r.status() == null ? "PLANNED" : r.status();
@@ -77,6 +80,7 @@ public class ControlService {
         }
     }
 
+    // Changes a control and its status; 404 if it does not exist, 400 if the owner does not exist.
     @Transactional
     public ControlView update(long id, UpdateControlRequest r) {
         int rows;
@@ -116,6 +120,7 @@ public class ControlService {
     }
 
     // Soft delete keeps the row, so past assessments that reference the control stay valid
+    // Hides a control by setting deleted_at instead of removing the row; 404 if it does not exist.
     @Transactional
     public void softDelete(long id) {
         int rows = jdbc.update(
