@@ -140,7 +140,7 @@ public class ActionService {
         if (!STATUSES.contains(newStatus)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown status");
         }
-        List> rows = jdbc.queryForList(
+        List<Map<String, Object>> rows = jdbc.queryForList(
                 "select status, gap_id from corrective_actions where id = ?", id);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Action not found");
