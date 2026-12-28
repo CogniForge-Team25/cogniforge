@@ -26,6 +26,9 @@ Each control has a status that shows how well it works: `PLANNED`, `EFFECTIVE`, 
 | category | `ORGANIZATIONAL`, `PEOPLE`, `PHYSICAL` or `TECHNOLOGICAL` |
 | status | `PLANNED` (default), `EFFECTIVE`, `NEEDS_REVIEW` or `INEFFECTIVE` |
 | owner | Optional, must be an existing user |
+| description | Optional, up to 1000 characters |
+| test frequency | `MONTHLY`, `QUARTERLY` (default), `SEMI_ANNUALLY` or `ANNUALLY`. The database also enforces these values. |
+
 
 ## CRUD endpoints and roles
 
@@ -35,9 +38,13 @@ Source: `ControlController.java`. Write access is checked on the server with `@P
 |---|---|---|
 | List controls | `GET /api/controls` | Any signed-in user |
 | View one control | `GET /api/controls/{id}` | Any signed-in user |
+| Suggest the next control code | `GET /api/controls/next-code` | Any signed-in user |
+| List every control-requirement pair (for the matrix) | `GET /api/controls/mappings` | Any signed-in user |
 | Create a control | `POST /api/controls` | Security Manager, Security Officer |
 | Update a control (incl. status) | `PUT /api/controls/{id}` | Security Manager, Security Officer |
 | Delete a control (soft delete) | `DELETE /api/controls/{id}` | Security Manager, Security Officer |
+
+The list endpoint is paged (`limit` and `offset`) and shows each control's owner name and number of linked requirements. Saving a requirement mapping writes an audit event.
 
 Delete does not remove the row. It sets `deleted_at`, so past assessments that reference the control stay valid, and deleted controls no longer appear in the list.
 
@@ -45,7 +52,7 @@ What the server answers:
 - Not signed in: **401 Unauthorized**
 - Signed in, but with a role that cannot write (for example Internal Assessor): **403 Forbidden**
 - Code already used: **409 Conflict**
-- Invalid input, such as a wrong category or an unknown owner: **400 Bad Request**
+- Invalid input, such as a wrong category, a wrong test frequency, a description over 1000 characters or an unknown owner: **400 Bad Request**
 - Control does not exist or was deleted: **404 Not Found**
 
 ## How to demo

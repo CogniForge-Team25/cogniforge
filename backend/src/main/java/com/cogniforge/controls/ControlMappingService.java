@@ -1,5 +1,8 @@
 package com.cogniforge.controls;
 
+import com.cogniforge.audit.AuditEventType;
+import com.cogniforge.audit.AuditService;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -23,13 +26,14 @@ public class ControlMappingService {
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
 
-    public ControlMappingService(JdbcTemplate jdbc) {
+    private final AuditService audit;
+
+    public ControlMappingService(JdbcTemplate jdbc, AuditService audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.named = new NamedParameterJdbcTemplate(jdbc);
     }
 
-
-        // Returns the requirements this control is linked to, ordered by framework and clause.
     public List<LinkedRequirement> list(long controlId) {
         requireControl(controlId);
         return jdbc.query("""
@@ -37,7 +41,7 @@ public class ControlMappingService {
                 from control_requirement cr
                 join requirements r on r.id = cr.requirement_id
                 where cr.control_id = ?
-                order by r.framework_id, r.clause_ref
+                order by r.framework_id, r.sort_order, r.clause_ref
                 """,
                 (rs, n) -> new LinkedRequirement(rs.getLong("id"), rs.getString("clause_ref"), rs.getString("title")),
                 controlId);
@@ -67,10 +71,12 @@ public class ControlMappingService {
             }
             jdbc.batchUpdate("insert into control_requirement (control_id, requirement_id) values (?, ?)", rows);
         }
+        audit.record(AuditEventType.MAPPING_SAVED, "control", controlId,
+                jdbc.queryForObject("select code from controls where id = ?", String.class, controlId)
+                        + " · " + ids.size() + " requirement(s)");
         return list(controlId);
     }
 
-        // Stops with 404 if the control does not exist or was deleted.
     private void requireControl(long controlId) {
         Integer count = jdbc.queryForObject(
                 "select count(*) from controls where id = ? and deleted_at is null",

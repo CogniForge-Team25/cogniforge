@@ -1,7 +1,9 @@
 package com.cogniforge.controls;
 
+import com.cogniforge.common.Paging;
 import com.cogniforge.controls.ControlDtos.ControlView;
 import com.cogniforge.controls.ControlDtos.CreateControlRequest;
+import com.cogniforge.controls.ControlDtos.MappingCell;
 import com.cogniforge.controls.ControlDtos.UpdateControlRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -9,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 // Reads: any signed-in user. Writes: Security Manager and Security Officer only.
 // The check is enforced on the server by @PreAuthorize, not only in the UI.
@@ -24,19 +27,27 @@ public class ControlController {
         this.service = service;
     }
 
-    // List all active controls. Any signed-in user
     @GetMapping
-    public List<ControlView> list() {
-        return service.list();
+    public List<ControlView> list(@RequestParam(required = false) Integer limit,
+                                  @RequestParam(required = false) Integer offset) {
+        return service.list(Paging.of(limit, offset));
     }
 
-    // Get one control by id. Any signed-in user
+    @GetMapping("/next-code")
+    public Map<String, String> nextCode() {
+        return Map.of("code", service.nextCode());
+    }
+
+    @GetMapping("/mappings")
+    public List<MappingCell> mappings() {
+        return service.mappings();
+    }
+
     @GetMapping("/{id}")
     public ControlView get(@PathVariable long id) {
         return service.get(id);
     }
 
-    // Create a control. Security Manager and Security Officer only
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(WRITERS)
@@ -44,14 +55,12 @@ public class ControlController {
         return service.create(request);
     }
 
-    // Update a control. Security Manager and Security Officer only
     @PutMapping("/{id}")
     @PreAuthorize(WRITERS)
     public ControlView update(@PathVariable long id, @Valid @RequestBody UpdateControlRequest request) {
         return service.update(id, request);
     }
 
-    // Soft-delete a control (the row is kept). Security Manager and Security Officer only
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(WRITERS)
