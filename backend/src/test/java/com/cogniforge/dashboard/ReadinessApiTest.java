@@ -10,6 +10,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -37,5 +39,14 @@ class ReadinessApiTest {
     @WithMockUser(roles = "COMPLIANCE_OFFICER")
     void unknownFrameworkIsNotFound() throws Exception {
         mvc.perform(get("/api/dashboard/readiness/NOPE")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "EXECUTIVE_REVIEWER")
+    void scoreStaysBetweenZeroAndHundred() throws Exception {
+        mvc.perform(get("/api/dashboard/readiness/ISO27001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score", greaterThanOrEqualTo(0.0)))
+                .andExpect(jsonPath("$.score", lessThanOrEqualTo(100.0)));
     }
 }
