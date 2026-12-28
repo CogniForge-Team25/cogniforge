@@ -299,4 +299,14 @@ class PolicyApiTest {
     void unknownApprovalViewIsRefused() throws Exception {
         mvc.perform(get("/api/policies/approvals?view=everything")).andExpect(status().isBadRequest());
     }
+
+    @Test
+ @WithMockUser(username = OFFICER, roles = "SECURITY_OFFICER")
+ void titleLongerThan150CharactersIsRefused() throws Exception {
+ mvc.perform(post("/api/policies")
+ .contentType(MediaType.APPLICATION_JSON)
+.content(policyBody("x".repeat(151), "2026-01-01", "2027-01-01")))
+ .andExpect(status().isBadRequest());
+ }
+
 }
