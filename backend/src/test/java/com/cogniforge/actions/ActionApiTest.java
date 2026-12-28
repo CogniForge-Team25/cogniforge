@@ -216,4 +216,15 @@ class ActionApiTest {
     void unknownActionIsNotFound() throws Exception {
         mvc.perform(get("/api/actions/999999999")).andExpect(status().isNotFound());
     }
+    @Test
+    @WithMockUser(username = OFFICER, roles = "SECURITY_OFFICER")
+    void titleLongerThan150CharactersIsRefused() throws Exception {
+        long gapId = createOpenGap();
+        mvc.perform(post("/api/actions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"gapId\":" + gapId + ",\"title\":\"" + "x".repeat(151)
+                        + "\",\"dueDate\":\"" + future() + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
 }
