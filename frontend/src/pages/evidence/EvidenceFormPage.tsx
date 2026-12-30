@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { controlsApi } from '../../api/controls';
-import type { Control, LinkedRequirement } from '../../api/controls';
+import { controlsApi, policyLabel } from '../../api/controls';
+import type { Control, LinkedRequirement, PolicyOption } from '../../api/controls';
 import { EVIDENCE_TYPES, EVIDENCE_TYPE_LABELS, evidenceApi, fileProblem, isoDate } from '../../api/evidence';
 import type { EvidenceType } from '../../api/evidence';
 import Button from '../../components/Button';
@@ -17,6 +17,7 @@ interface FormState {
   title: string;
   evidenceType: EvidenceType;
   controlId: string;
+  policyId: string;
   collectedOn: string;
   validUntil: string;
   notes: string;
@@ -55,11 +56,13 @@ export default function EvidenceFormPage() {
     title: '',
     evidenceType: 'REVIEW',
     controlId: '',
+    policyId: '',
     collectedOn: isoDate(),
     validUntil: isoDate(1),
     notes: '',
   });
   const [controls, setControls] = useState<Control[]>([]);
+  const [policies, setPolicies] = useState<PolicyOption[]>([]);
   const [requirements, setRequirements] = useState<LinkedRequirement[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -71,10 +74,11 @@ export default function EvidenceFormPage() {
 
   useEffect(() => {
     let cancelled = false;
-    controlsApi.list()
-      .then((c) => {
+    Promise.all([controlsApi.list(), controlsApi.policies()])
+      .then(([c, p]) => {
         if (cancelled) return;
         setControls(c);
+        setPolicies(p);
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(err instanceof ApiError ? err.message : 'Could not load the form.');
@@ -133,8 +137,8 @@ export default function EvidenceFormPage() {
             evidenceType: form.evidenceType,
             collectedOn: form.collectedOn,
             validUntil: form.validUntil,
+            policyId: form.policyId ? Number(form.policyId) : null,
             notes: form.notes.trim() || null,
-            policyId: null,
           })
         ).id;
         setSavedId(id);
@@ -219,6 +223,18 @@ export default function EvidenceFormPage() {
                   {controls.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.code} · {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+            <FormField label="Linked policy">
+              {(p) => (
+                <select {...p} value={form.policyId} onChange={(e) => set('policyId', e.target.value)}>
+                  <option value="">None</option>
+                  {policies.map((pol) => (
+                    <option key={pol.id} value={pol.id}>
+                      {policyLabel(pol)}
                     </option>
                   ))}
                 </select>
