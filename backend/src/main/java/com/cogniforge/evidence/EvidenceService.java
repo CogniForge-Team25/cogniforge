@@ -44,7 +44,7 @@ public class EvidenceService {
                                  String reviewer, String reviewComment, OffsetDateTime reviewedAt) {}
 
     public record NewEvidence(long controlId, String title, String evidenceType, LocalDate collectedOn,
-                              LocalDate validUntil, String notes) {}
+                              LocalDate validUntil, Long policyId, String notes) {}
 
     public record FileDownload(Resource resource, String fileName, String contentType) {}
 
@@ -64,8 +64,7 @@ public class EvidenceService {
         this.files = files;
     }
 
-    // Approved evidence shows as EXPIRING or EXPIRED based on its valid-until date.
-   //  Shows approved evidence as expired, or expiring within 30 days.
+    // Shows approved evidence as expired, or expiring within 30 days.
     public static String displayStatus(String reviewStatus, LocalDate validUntil, LocalDate today) {
         if ("APPROVED".equals(reviewStatus)) {
             if (validUntil.isBefore(today)) {
@@ -78,9 +77,8 @@ public class EvidenceService {
         return reviewStatus;
     }
 
-
-    // Checks the input and control, saves new evidence, records it in the audit trail
     @Transactional
+    // Checks the input and control, saves new evidence, records it in the audit trail.
     public long submit(NewEvidence e, long submittedBy) {
         if (!TYPES.contains(e.evidenceType())) {
             throw new ResponseStatusException(BAD_REQUEST, "Unknown evidence type");
@@ -93,12 +91,19 @@ public class EvidenceService {
         if (control == null || control == 0) {
             throw new ResponseStatusException(NOT_FOUND, "Control not found");
         }
-                String notes = e.notes() == null || e.notes().isBlank() ? null : e.notes().trim();
+        if (e.policyId() != null) {
+            Integer policy = jdbc.queryForObject(
+                    "select count(*) from policies where id = ?", Integer.class, e.policyId());
+            if (policy == null || policy == 0) {
+                throw new ResponseStatusException(BAD_REQUEST, "Unknown policy");
+            }
+        }
+        String notes = e.notes() == null || e.notes().isBlank() ? null : e.notes().trim();
         Long id = jdbc.queryForObject(
                 "insert into evidence (control_id, title, evidence_type, collected_on, valid_until, submitted_by, " +
-                "notes) values (?, ?, ?, ?, ?, ?, ?) returning id",
+                "policy_id, notes) values (?, ?, ?, ?, ?, ?, ?, ?) returning id",
                 Long.class, e.controlId(), e.title().trim(), e.evidenceType(), e.collectedOn(), e.validUntil(),
-                submittedBy, notes);
+                submittedBy, e.policyId(), notes);
         audit.record(AuditEventType.EVIDENCE_SUBMITTED, "evidence", id, e.title());
         return id;
     }
@@ -154,8 +159,8 @@ public class EvidenceService {
                 title(evidenceId) + " · " + stored.fileName() + " (" + stored.size() + " bytes)");
     }
 
-        // Returns the attached file and records the download
-        public FileDownload file(long evidenceId) {
+    // Returns the attached file and records the download.
+    public FileDownload file(long evidenceId) {
         List<String[]> rows = jdbc.query(
                 "select stored_name, file_name, content_type from evidence where id = ?",
                 (rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}, evidenceId);
@@ -168,8 +173,7 @@ public class EvidenceService {
         return download;
     }
 
-
-    // Lists the evidence for one control
+    // Lists the evidence for one control.
     public List<EvidenceView> forControl(long controlId) {
         return jdbc.query(
                 "select id, control_id, title, evidence_type, collected_on, valid_until, review_status " +
@@ -183,15 +187,15 @@ public class EvidenceService {
                 controlId);
     }
 
-        private static final String SELECT =
-            "select e.*, c.code as control_code, c.name as control_name, " +
-            "cast(null as bigint) as policy_id, cast(null as varchar) as policy_title, " +
+    private static final String SELECT =
+            "select e.*, c.code as control_code, c.name as control_name, p.title as policy_title, " +
             "s.full_name as submitter, r.full_name as reviewer " +
             "from evidence e join controls c on c.id = e.control_id " +
             "join users s on s.id = e.submitted_by " +
-            "left join users r on r.id = e.reviewed_by ";
+            "left join users r on r.id = e.reviewed_by " +
+            "left join policies p on p.id = e.policy_id ";
 
-    // Lists all evidence, newest first, a page at a time.
+    // All evidence, newest first.
     public List<EvidenceSummary> list(Paging page) {
         LocalDate today = LocalDate.now();
         return jdbc.query(SELECT + "order by e.created_at desc, e.id desc" + Paging.SQL,
@@ -206,7 +210,7 @@ public class EvidenceService {
                 }, page.args());
     }
 
-    // Returns full details of one record
+    // Returns full details of one record.
     public EvidenceDetail detail(long evidenceId, long userId) {
         LocalDate today = LocalDate.now();
         List<EvidenceDetail> rows = jdbc.query(SELECT + "where e.id = ?",

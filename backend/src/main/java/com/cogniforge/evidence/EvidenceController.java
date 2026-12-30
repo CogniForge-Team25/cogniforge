@@ -39,7 +39,8 @@ public class EvidenceController {
             @NotBlank String evidenceType,
             @NotNull LocalDate collectedOn,
             @NotNull LocalDate validUntil,
-                        @Size(max = 1000) String notes) {}
+            Long policyId,
+            @Size(max = 1000) String notes) {}
 
     public record ReviewRequest(
             @NotBlank String decision,
@@ -58,7 +59,7 @@ public class EvidenceController {
     @PreAuthorize(WRITERS)
     public Map<String, Long> submit(@Valid @RequestBody SubmitEvidenceRequest r) {
         long id = service.submit(new EvidenceService.NewEvidence(r.controlId(), r.title(), r.evidenceType(),
-                r.collectedOn(), r.validUntil(), r.notes()), currentUser.id());
+                r.collectedOn(), r.validUntil(), r.policyId(), r.notes()), currentUser.id());
         return Map.of("id", id);
     }
 

@@ -77,6 +77,7 @@ class EvidenceScreensApiTest {
             }
         }
         jdbc.update("delete from evidence where title like 'Evidence screen test %'");
+        jdbc.update("delete from policies where title like 'Evidence screen test %'");
         jdbc.update("delete from controls where code like 'EVSTEST-%'");
         jdbc.update("delete from users where email like 'evstest-%@example.com'");
     }
@@ -112,12 +113,15 @@ class EvidenceScreensApiTest {
         mvc.perform(get("/api/evidence/1/file")).andExpect(status().isUnauthorized());
     }
 
-       @Test
-    void officerSubmitsWithNotesAndSeesDetail() throws Exception {
+    @Test
+    void officerSubmitsWithPolicyAndNotesAndSeesDetail() throws Exception {
+        long policyId = jdbc.queryForObject("insert into policies (title, category, owner_id) " +
+                "select ?, 'Access', id from users where email = ? returning id", Long.class,
+                PREFIX + "Policy", OFFICER);
         String body = """
                 {"controlId":%d,"title":"%sSubmitted","evidenceType":"REVIEW","collectedOn":"2026-01-01",
-                 "validUntil":"2027-01-01","notes":"For the reviewer"}
-                """.formatted(controlId, PREFIX);
+                 "validUntil":"2027-01-01","policyId":%d,"notes":"For the reviewer"}
+                """.formatted(controlId, PREFIX, policyId);
         String json = mvc.perform(post("/api/evidence").with(officer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
@@ -127,6 +131,7 @@ class EvidenceScreensApiTest {
         mvc.perform(get("/api/evidence/" + id).with(officer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.controlCode").value("EVSTEST-1"))
+                .andExpect(jsonPath("$.policyTitle").value(PREFIX + "Policy"))
                 .andExpect(jsonPath("$.notes").value("For the reviewer"))
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.mine").value(true));
@@ -134,18 +139,21 @@ class EvidenceScreensApiTest {
                 .andExpect(jsonPath("$.mine").value(false));
     }
 
-        @Test
-    void unknownTypeIsRefused() throws Exception {
+    @Test
+    void unknownTypeOrPolicyIsRefused() throws Exception {
         String body = """
-                {"controlId":%d,"title":"%sBad","evidenceType":"SELFIE","collectedOn":"2026-01-01",
-                 "validUntil":"2027-01-01"}
-                """.formatted(controlId, PREFIX);
+                {"controlId":%d,"title":"%sBad","evidenceType":"%s","collectedOn":"2026-01-01",
+                 "validUntil":"2027-01-01","policyId":%s}
+                """;
         mvc.perform(post("/api/evidence").with(officer()).contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+                        .content(body.formatted(controlId, PREFIX, "SELFIE", "null")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/evidence").with(officer()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(controlId, PREFIX, "REPORT", "-1")))
                 .andExpect(status().isBadRequest());
     }
 
-       @Test
+    @Test
     void listShowsExpiryStatuses() throws Exception {
         LocalDate today = LocalDate.now();
         long valid = insertEvidence("Valid", "APPROVED", today.plusYears(1));
